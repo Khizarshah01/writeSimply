@@ -1,6 +1,7 @@
 <div align="center">
 
-  
+<img src="public/writesimply.svg" width="96" height="96" alt="writeSimply logo" />
+
 # writeSimply
   
 **A minimal, distraction-free desktop writing app, offline-first, no accounts, no subscriptions.**
