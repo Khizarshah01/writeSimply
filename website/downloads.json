@@ -1,41 +1,43 @@
 {
   "matchesPageFrom": "0.2.0",
-  "signed": false,
-  "release": {
-    "version": "0.1.0",
-    "published": "2025-10-21",
-    "url": "https://github.com/Khizarshah01/writeSimply/releases/tag/v0.1.0",
-    "files": [
-      {
-        "system": "mac",
-        "kind": "Apple silicon",
-        "size": 5472832,
-        "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_aarch64.dmg"
-      },
-      {
-        "system": "windows",
-        "kind": "Installer",
-        "size": 2595738,
-        "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_x64-setup.exe"
-      },
-      {
-        "system": "linux",
-        "kind": "AppImage",
-        "size": 81910264,
-        "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_amd64.AppImage"
-      },
-      {
-        "system": "linux",
-        "kind": "deb",
-        "size": 4785896,
-        "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_amd64.deb"
-      },
-      {
-        "system": "linux",
-        "kind": "rpm",
-        "size": 4789229,
-        "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply-0.1.0-1.x86_64.rpm"
-      }
-    ]
-  }
+  "signedFrom": {
+    "mac": "0.2.0"
+  },
+  "files": [
+    {
+      "system": "mac",
+      "kind": "Apple silicon",
+      "version": "0.2.0",
+      "size": 3966655,
+      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.2.0/writeSimply_0.2.0_aarch64.dmg"
+    },
+    {
+      "system": "windows",
+      "kind": "Installer",
+      "version": "0.1.0",
+      "size": 2595738,
+      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_x64-setup.exe"
+    },
+    {
+      "system": "linux",
+      "kind": "AppImage",
+      "version": "0.1.0",
+      "size": 81910264,
+      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_amd64.AppImage"
+    },
+    {
+      "system": "linux",
+      "kind": "deb",
+      "version": "0.1.0",
+      "size": 4785896,
+      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_amd64.deb"
+    },
+    {
+      "system": "linux",
+      "kind": "rpm",
+      "version": "0.1.0",
+      "size": 4789229,
+      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply-0.1.0-1.x86_64.rpm"
+    }
+  ]
 }

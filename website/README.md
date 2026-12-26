@@ -29,18 +29,21 @@ The site is at `http://localhost:1450`, the app at `http://localhost:1450/app/`.
 | `npm run build` | Builds everything into `dist/` |
 | `npm start` | Shows what is in `dist/` |
 | `npm run deploy` | Puts the site online |
-| `npm run downloads` | Asks GitHub for the newest release and updates `downloads.json` |
+| `npm run downloads` | Asks GitHub for the newest files and updates `downloads.json` |
 | `npm run pictures` | Films and photographs the built app again; see the top of `pictures.mjs`. Do this when the app looks different |
 
 ## Downloads
 
-The download links come from `downloads.json`, never from the visitor's browser. `matchesPageFrom` is the first version that has what the page shows. While the newest release is older, the page says so and offers it as the older version it is. When a new one is out:
+The download links come from `downloads.json`, never from the visitor's browser. Each system gets the newest release that has a file for it, so a release for one system leaves the others as they are. When a new one is out:
 
 1. Give the release a higher version than the last one, in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 2. Publish it on GitHub with its installers attached.
 3. Run `npm run downloads`, then `npm run deploy`.
 
-If the installers are signed one day, set `signed` to `true`, and the warning goes.
+Two lines in `downloads.json` are written by hand, and decide what the page warns about:
+
+- `matchesPageFrom` is the first version that has what the page shows. Anything before it is called older.
+- `signedFrom` has the first signed version of each system. A system that isn't there gets the warning.
 
 ## Put it online
 

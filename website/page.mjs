@@ -15,22 +15,26 @@ const SYSTEMS = { mac: "macOS", windows: "Windows", linux: "Linux" };
 const megabytes = (size) => `${(size / 1e6).toFixed(size < 1e7 ? 1 : 0)} MB`;
 const isBefore = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;
 
+const listed = new Intl.ListFormat("en");
+
 /** One file for each system, and what people should know before they open it. */
-export function downloads({ matchesPageFrom, signed, release }) {
-  const { version, published, url, files } = release;
-  const when = new Date(published).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
-  const rows = Object.entries(SYSTEMS).flatMap(([system, name]) => {
-    const file = files.find((file) => file.system === system);
-    if (!file) return [];
-    const kind = file.kind === "Installer" ? "" : ` ${file.kind}`;
-    return `<li><a data-system="${system}" href="${file.url}" title="${megabytes(file.size)}"><b>${name}</b>${kind} <em>${megabytes(file.size)}</em></a></li>`;
+export function downloads({ matchesPageFrom, signedFrom, files }) {
+  const offered = Object.keys(SYSTEMS).flatMap((system) => files.find((file) => file.system === system) ?? []);
+  const rows = offered.map(({ system, kind, version, size, url }) => {
+    const about = [version, kind !== "Installer" && kind].filter(Boolean).join(", ");
+    return `<li><a data-system="${system}" href="${url}" title="${megabytes(size)}"><b>${SYSTEMS[system]}</b> ${about} <em>${megabytes(size)}</em></a></li>`;
   });
+  const names = (some) => listed.format(some.map(({ system }) => SYSTEMS[system]));
+  const older = offered.filter(({ version }) => isBefore(version, matchesPageFrom));
+  const unsigned = offered.filter(({ system, version }) => !signedFrom[system] || isBefore(version, signedFrom[system]));
+  // Said once if it is true of the same ones.
+  const which = unsigned.length === offered.length || names(unsigned) === names(older) ? "It" : `On ${names(unsigned)}, it`;
   const notes = [
-    isBefore(version, matchesPageFrom) && "This is an older, simpler version. The new one isn’t out yet.",
-    !signed && "It isn’t signed, so your system will warn you.",
+    older.length && `${names(older)} still ${older.length > 1 ? "have" : "has"} an older, simpler version.`,
+    unsigned.length && `${which} isn’t signed, so your system will warn you.`,
   ].filter(Boolean);
   return `<section class="downloads" id="download">
-      <h2>Download <small><a href="${url}">${version}, ${when}</a></small></h2>
+      <h2>Download <small><a href="https://github.com/Khizarshah01/writeSimply/releases">All versions</a></small></h2>
       <ul>
         ${rows.join("\n        ")}
       </ul>

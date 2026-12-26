@@ -1,4 +1,4 @@
-/** Asks GitHub for the newest release and writes its real files into downloads.json. */
+/** Asks GitHub for the newest files of each system and writes them into downloads.json. Not every release has all of them. */
 import { readFile, writeFile } from "node:fs/promises";
 
 const REPO = "Khizarshah01/writeSimply";
@@ -16,16 +16,22 @@ const KINDS = [
   [/\.rpm$/i, "linux", "rpm"],
 ];
 
-const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
+const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`);
 if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-const { tag_name, published_at, html_url, assets } = await response.json();
+const releases = (await response.json())
+  .filter(({ draft, prerelease }) => !draft && !prerelease)
+  .sort((a, b) => b.published_at.localeCompare(a.published_at));
 
-const files = KINDS.flatMap(([pattern, system, kind], i) =>
-  assets
-    .filter(({ name }) => KINDS.findIndex(([first]) => first.test(name)) === i && pattern.test(name))
-    .map(({ size, browser_download_url }) => ({ system, kind, size, url: browser_download_url })),
+const filesOf = ({ tag_name, assets }) =>
+  KINDS.flatMap(([, system, kind], i) =>
+    assets
+      .filter(({ name }) => KINDS.findIndex(([pattern]) => pattern.test(name)) === i)
+      .map(({ size, browser_download_url }) => ({ system, kind, version: tag_name.replace(/^v/, ""), size, url: browser_download_url })),
+  );
+
+const files = [...new Set(KINDS.map(([, system]) => system))].flatMap(
+  (system) => releases.map((release) => filesOf(release).filter((file) => file.system === system)).find(({ length }) => length) ?? [],
 );
 const kept = JSON.parse(await readFile(FILE, "utf8"));
-const release = { version: tag_name.replace(/^v/, ""), published: published_at.slice(0, 10), url: html_url, files };
-await writeFile(FILE, JSON.stringify({ ...kept, release }, null, 2) + "\n");
-console.log(`${release.version}: ${files.map(({ system, kind }) => `${system} ${kind}`).join(", ")}`);
+await writeFile(FILE, JSON.stringify({ ...kept, files }, null, 2) + "\n");
+for (const { system, kind, version } of files) console.log(`${system} ${version} ${kind}`);
