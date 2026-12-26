@@ -16,22 +16,25 @@ const megabytes = (size) => `${(size / 1e6).toFixed(size < 1e7 ? 1 : 0)} MB`;
 const isBefore = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;
 
 const listed = new Intl.ListFormat("en");
+/** The systems that stop people from opening what isn't signed. */
+const STRICT = ["mac", "windows"];
 
 /** One file for each system, and what people should know before they open it. */
-export function downloads({ matchesPageFrom, signedFrom, files }) {
+export function downloads({ matchesPageFrom, testedFrom, signedFrom, files }) {
   const offered = Object.keys(SYSTEMS).flatMap((system) => files.find((file) => file.system === system) ?? []);
   const rows = offered.map(({ system, kind, version, size, url }) => {
     const about = [version, kind !== "Installer" && kind].filter(Boolean).join(", ");
     return `<li><a data-system="${system}" href="${url}" title="${megabytes(size)}"><b>${SYSTEMS[system]}</b> ${about} <em>${megabytes(size)}</em></a></li>`;
   });
   const names = (some) => listed.format(some.map(({ system }) => SYSTEMS[system]));
+  const missing = (since) => ({ system, version }) => !since[system] || isBefore(version, since[system]);
   const older = offered.filter(({ version }) => isBefore(version, matchesPageFrom));
-  const unsigned = offered.filter(({ system, version }) => !signedFrom[system] || isBefore(version, signedFrom[system]));
-  // Said once if it is true of the same ones.
-  const which = unsigned.length === offered.length || names(unsigned) === names(older) ? "It" : `On ${names(unsigned)}, it`;
+  const untested = offered.filter((file) => !older.includes(file) && missing(testedFrom)(file));
+  const unsigned = offered.filter((file) => STRICT.includes(file.system) && missing(signedFrom)(file));
   const notes = [
     older.length && `${names(older)} still ${older.length > 1 ? "have" : "has"} an older, simpler version.`,
-    unsigned.length && `${which} isn’t signed, so your system will warn you.`,
+    untested.length && `The ${names(untested)} ${untested.length > 1 ? "versions are" : "version is"} new and not tested yet.`,
+    unsigned.length && `${names(unsigned)} will warn you, because the app isn’t signed.`,
   ].filter(Boolean);
   return `<section class="downloads" id="download">
       <h2>Download <small><a href="https://github.com/Khizarshah01/writeSimply/releases">All versions</a></small></h2>

@@ -40,10 +40,11 @@ The download links come from `downloads.json`, never from the visitor's browser.
 2. Publish it on GitHub with its installers attached.
 3. Run `npm run downloads`, then `npm run deploy`.
 
-Two lines in `downloads.json` are written by hand, and decide what the page warns about:
+Three lines in `downloads.json` are written by hand, and decide what the page warns about:
 
 - `matchesPageFrom` is the first version that has what the page shows. Anything before it is called older.
-- `signedFrom` has the first signed version of each system. A system that isn't there gets the warning.
+- `testedFrom` has the first version of each system that someone has tried on a real computer. A system that isn't there is called new and not tested yet.
+- `signedFrom` has the first signed version of each system. macOS and Windows warn people about the others, so the page does, too.
 
 ## Put it online
 

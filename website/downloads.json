@@ -1,5 +1,8 @@
 {
   "matchesPageFrom": "0.2.0",
+  "testedFrom": {
+    "mac": "0.2.0"
+  },
   "signedFrom": {
     "mac": "0.2.0"
   },
@@ -14,30 +17,16 @@
     {
       "system": "windows",
       "kind": "Installer",
-      "version": "0.1.0",
-      "size": 2595738,
-      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_x64-setup.exe"
+      "version": "0.2.0",
+      "size": 2469215,
+      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.2.0/writesimply_0.2.0_x64-setup.exe"
     },
     {
       "system": "linux",
       "kind": "AppImage",
-      "version": "0.1.0",
-      "size": 81910264,
-      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_amd64.AppImage"
-    },
-    {
-      "system": "linux",
-      "kind": "deb",
-      "version": "0.1.0",
-      "size": 4785896,
-      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply_0.1.0_amd64.deb"
-    },
-    {
-      "system": "linux",
-      "kind": "rpm",
-      "version": "0.1.0",
-      "size": 4789229,
-      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.1.0/writesimply-0.1.0-1.x86_64.rpm"
+      "version": "0.2.0",
+      "size": 84105720,
+      "url": "https://github.com/Khizarshah01/writeSimply/releases/download/v0.2.0/writesimply_0.2.0_amd64.AppImage"
     }
   ]
 }
