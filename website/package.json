@@ -1,0 +1,12 @@
+{
+  "name": "writesimply-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "deploy": "node deploy.mjs",
+    "start": "vite preview --port 1450 --strictPort",
+    "downloads": "node downloads.mjs",
+    "pictures": "node pictures.mjs"
+  }
+}

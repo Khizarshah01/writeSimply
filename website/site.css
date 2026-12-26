@@ -1,0 +1,274 @@
+/* The look of 0xrinx.in: one narrow column, one size of text, black for names and grey for the rest. */
+
+@font-face {
+  font-family: "Geist Variable";
+  src: url("/fonts/geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: only light;
+  --page: #fff;
+  --ink: #161616;
+  --soft: #6e6e6e;
+  --line: #e9e9e9;
+  --well: #f4f4f4;
+  --press: #e9e9e9;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--page);
+  color: var(--soft);
+  font: 400 16px/1.55 "Geist Variable", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  width: min(576px, 100% - 40px);
+  margin: 0 auto;
+  padding: clamp(48px, 13vh, 112px) 0 96px;
+}
+
+h1,
+h2,
+b,
+a {
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 500;
+}
+
+a {
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+img,
+video {
+  display: block;
+}
+
+.intro > img {
+  margin-bottom: 24px;
+}
+
+.small {
+  font-size: 15px;
+}
+
+/* ---- buttons ---- */
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin: 24px 0 32px;
+}
+
+.pill {
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--well);
+  font-size: 14.5px;
+  line-height: 40px;
+  transition: background 0.2s, transform 0.25s var(--ease);
+}
+.pill:active {
+  transform: scale(0.97);
+}
+.pill:focus-visible {
+  border-radius: 99px;
+}
+@media (hover: hover) {
+  .pill:hover {
+    background: var(--press);
+  }
+}
+
+/* ---- the app ---- */
+
+.screen {
+  position: relative;
+  aspect-ratio: 720 / 460;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line), 0 12px 32px -12px rgb(0 0 0 / 0.14);
+}
+.screen :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The whole film is its own pause button. */
+.screen button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.screen button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 12px;
+}
+.screen button[data-paused]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 52px;
+  height: 52px;
+  margin: auto;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line), 0 6px 20px -6px rgb(0 0 0 / 0.2);
+}
+.screen button[data-paused]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 4px;
+  width: 15px;
+  height: 18px;
+  margin: auto;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* ---- downloads ---- */
+
+.downloads {
+  margin-top: 72px;
+  scroll-margin-top: 48px;
+}
+
+h2 small {
+  margin-left: 4px;
+  color: var(--soft);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+h2 small a {
+  color: inherit;
+  font-weight: inherit;
+}
+@media (hover: hover) {
+  h2 small a:hover {
+    color: var(--ink);
+  }
+}
+
+ul {
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+li + li {
+  border-top: 1px solid var(--line);
+}
+
+li a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 400;
+}
+li em {
+  margin-left: auto;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+li .is-yours em {
+  padding: 0 11px;
+  border-radius: 99px;
+  background: var(--well);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 28px;
+  transition: background 0.2s;
+}
+@media (hover: hover) {
+  li a:hover em {
+    color: var(--ink);
+  }
+  li .is-yours:hover em {
+    background: var(--press);
+  }
+}
+
+/* ---- the end ---- */
+
+footer {
+  display: flex;
+  margin-top: 72px;
+}
+footer a + a {
+  margin-left: 13px;
+  padding-left: 14px;
+  background: linear-gradient(#cfcfcf 0 0) 0 50% / 1px 14px no-repeat;
+}
+
+@media (max-width: 560px) {
+  .screen {
+    aspect-ratio: 390 / 540;
+  }
+}
+
+/* ---- movement ---- */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(12px);
+  }
+}
+.intro > * {
+  animation: rise 0.7s var(--ease) backwards;
+}
+.intro > :nth-child(n + 2) {
+  animation-delay: 0.06s;
+}
+.intro > :nth-child(n + 4) {
+  animation-delay: 0.12s;
+}
+.intro > :nth-child(n + 5) {
+  animation-delay: 0.18s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
