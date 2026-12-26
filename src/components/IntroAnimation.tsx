@@ -1,43 +1,47 @@
 import { useEffect, useState } from "react";
 import { TextAnimate } from "./ui/text-animate";
-import { motion, AnimatePresence } from "motion/react";
 
-interface IntroAnimationProps {
-    onComplete: () => void;
-}
+const FADE = 500;
+const SEEN_KEY = "welcomed";
 
-export default function IntroAnimation({ onComplete }: IntroAnimationProps) {
-    const [isVisible, setIsVisible] = useState(true);
+/**
+ * A brief welcome over the app, which is already usable underneath. After the
+ * first time, the app opens straight to the writing.
+ */
+export default function IntroAnimation() {
+  const [phase, setPhase] = useState<"shown" | "fading" | "gone">(() =>
+    localStorage.getItem(SEEN_KEY) || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "gone" : "shown",
+  );
 
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setIsVisible(false);
-            setTimeout(onComplete, 500); // Wait for exit animation
-        }, 1500); // 1.5s fast duration
+  // Timers, not animation events: those never fire while the window is covered.
+  useEffect(() => {
+    localStorage.setItem(SEEN_KEY, "true");
+    if (phase === "gone") return;
+    if (phase === "fading") {
+      const timer = setTimeout(() => setPhase("gone"), FADE);
+      return () => clearTimeout(timer);
+    }
+    const hide = () => setPhase("fading");
+    const timer = setTimeout(hide, 1400);
+    window.addEventListener("keydown", hide);
+    window.addEventListener("pointerdown", hide);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("keydown", hide);
+      window.removeEventListener("pointerdown", hide);
+    };
+  }, [phase]);
 
-        return () => clearTimeout(timer);
-    }, [onComplete]);
-
-    return (
-        <AnimatePresence>
-            {isVisible && (
-                <motion.div
-                    initial={{ opacity: 1 }}
-                    exit={{ opacity: 0, transition: { duration: 0.5 } }}
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black text-white"
-                >
-                    <div className="text-center">
-                        <TextAnimate
-                            animation="blurInUp"
-                            by="character"
-                            className="text-2xl md:text-3xl font-medium tracking-wide text-white/90"
-                            delay={0.1}
-                        >
-                            Welcome to writesimply
-                        </TextAnimate>
-                    </div>
-                </motion.div>
-            )}
-        </AnimatePresence>
-    );
+  if (phase === "gone") return null;
+  return (
+    <div
+      aria-hidden
+      style={{ transitionDuration: `${FADE}ms` }}
+      className={`no-print pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-bg transition-opacity ${phase === "fading" ? "opacity-0" : ""}`}
+    >
+      <TextAnimate animation="blurInUp" by="character" className="text-3xl font-medium tracking-wide" delay={0.1}>
+        Welcome to writeSimply
+      </TextAnimate>
+    </div>
+  );
 }

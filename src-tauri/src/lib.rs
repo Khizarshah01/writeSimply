@@ -1,237 +1,248 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+mod audio;
+mod storage;
+
+use audio::Player;
 use serde::{Deserialize, Serialize};
-use std::fs;
-use std::fs::File;
-use std::io::{Read};
-use std::path::PathBuf;
-use tauri::{AppHandle, Manager};
-use std::process::Command;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
+use storage::{now_ms, Entry, Saved, SearchHit, Store, Trashed, Version, WritingFile};
+#[cfg(target_os = "macos")]
+use tauri::menu::{Menu, MenuItem, MenuItemKind};
+use tauri::ipc::{InvokeBody, Request};
+use tauri::{AppHandle, Manager, RunEvent, State};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
-#[derive(Serialize, Deserialize)]
-pub struct WritingFile {
-    pub name: String,
-    pub text: String,
-    pub font: String,
-    pub font_size: u32,
-    pub theme: String,
+/// One lock for all storage, so a save and a rename can never interleave.
+type Notes<'a> = State<'a, Mutex<Store>>;
+
+fn lock<'a>(notes: &'a Notes) -> Result<MutexGuard<'a, Store>, String> {
+    notes.lock().map_err(|e| e.to_string())
 }
 
+#[tauri::command(async)]
+fn list_notes(notes: Notes) -> Result<Vec<Entry>, String> {
+    lock(&notes)?.list()
+}
+
+#[tauri::command(async)]
+fn load_note(notes: Notes, name: String) -> Result<WritingFile, String> {
+    lock(&notes)?.load(&name)
+}
+
+#[tauri::command(async)]
+fn save_note(
+    notes: Notes,
+    file: WritingFile,
+    checkpoint: bool,
+    overwrite: bool,
+) -> Result<Saved, String> {
+    lock(&notes)?.save(file, checkpoint, overwrite, now_ms())
+}
+
+#[tauri::command(async)]
+fn create_folder(notes: Notes, name: String) -> Result<(), String> {
+    lock(&notes)?.create_folder(&name)
+}
+
+#[tauri::command(async)]
+fn rename_item(notes: Notes, from: String, to: String, is_folder: bool) -> Result<(), String> {
+    lock(&notes)?.rename(&from, &to, is_folder)
+}
+
+#[tauri::command(async)]
+fn delete_item(notes: Notes, name: String, is_folder: bool) -> Result<Trashed, String> {
+    lock(&notes)?.delete(&name, is_folder, now_ms())
+}
+
+#[tauri::command(async)]
+fn list_trash(notes: Notes) -> Result<Vec<Trashed>, String> {
+    lock(&notes)?.list_trash()
+}
+
+#[tauri::command(async)]
+fn restore_item(notes: Notes, id: String) -> Result<Trashed, String> {
+    lock(&notes)?.restore(&id)
+}
+
+#[tauri::command(async)]
+fn list_versions(notes: Notes, name: String) -> Result<Vec<Version>, String> {
+    lock(&notes)?.list_versions(&name)
+}
+
+#[tauri::command(async)]
+fn load_version(notes: Notes, name: String, id: String) -> Result<WritingFile, String> {
+    lock(&notes)?.load_version(&name, &id)
+}
+
+#[tauri::command(async)]
+fn search_notes(notes: Notes, query: String) -> Result<Vec<SearchHit>, String> {
+    lock(&notes)?.search(&query)
+}
+
+#[tauri::command(async)]
+fn append_replay(notes: Notes, name: String, lines: String) -> Result<(), String> {
+    lock(&notes)?.append_replay(&name, &lines)
+}
+
+#[tauri::command(async)]
+fn load_replay(notes: Notes, name: String) -> Result<Option<String>, String> {
+    lock(&notes)?.load_replay(&name)
+}
+
+#[tauri::command(async)]
+fn forget_replay(notes: Notes, name: String) -> Result<(), String> {
+    lock(&notes)?.forget_replay(&name)
+}
+
+#[tauri::command(async)]
+fn load_stats(notes: Notes) -> Result<Option<String>, String> {
+    lock(&notes)?.load_stats()
+}
+
+#[tauri::command(async)]
+fn save_stats(notes: Notes, json: String) -> Result<(), String> {
+    lock(&notes)?.save_stats(&json)
+}
+
+#[tauri::command(async)]
+fn load_draft(notes: Notes) -> Result<Option<String>, String> {
+    lock(&notes)?.load_draft()
+}
+
+#[tauri::command(async)]
+fn save_draft(notes: Notes, json: Option<String>) -> Result<(), String> {
+    lock(&notes)?.save_draft(json.as_deref())
+}
+
+#[tauri::command(async)]
+fn reveal_notes(app: AppHandle, notes: Notes) -> Result<(), String> {
+    let folder = lock(&notes)?.notes();
+    app.opener()
+        .open_path(folder.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+struct Imported {
+    name: String,
+    contents: String,
+}
+
+#[derive(Deserialize)]
+struct Export {
+    name: String,
+    extension: String,
+}
+
+/// The file dialogs run here rather than in the window, so the page can only
+/// ever read or write a file the user has just picked. The body is the contents
+/// as they are; what to call it comes in a header.
 #[tauri::command]
-fn get_user_folder(app_handle: AppHandle) -> Result<PathBuf, String> {
-    let app_dir = app_handle
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?;
-
-    let user_folder = app_dir.join("user_data");
-    fs::create_dir_all(&user_folder).map_err(|e| e.to_string())?;
-    Ok(user_folder)
-}
-
-#[tauri::command]
-fn save_file(app_handle: AppHandle, file: WritingFile) -> Result<String, String> {
-    let user_folder = get_user_folder(app_handle)?;
-    let file_path = user_folder.join(format!("{}.json", file.name));
-
-    // Ensure parent directory exists
-    if let Some(parent) = file_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-
-    let serialized = serde_json::to_string(&file).map_err(|e| e.to_string())?;
-    fs::write(&file_path, serialized).map_err(|e| e.to_string())?;
-
-    Ok(format!("File '{}' saved successfully!", file.name))
-}
-
-#[tauri::command]
-fn load_file(app_handle: AppHandle, name: String) -> Result<WritingFile, String> {
-    let user_folder = get_user_folder(app_handle)?;
-    let file_path = user_folder.join(format!("{}.json", name));
-
-    if !file_path.exists() {
-        return Err("File not found".into());
-    }
-
-    let mut file = File::open(file_path).map_err(|e| e.to_string())?;
-    let mut contents = String::new();
-    file.read_to_string(&mut contents).map_err(|e| e.to_string())?;
-
-    let writing_file: WritingFile = serde_json::from_str(&contents).map_err(|e| e.to_string())?;
-    Ok(writing_file)
-}
-
-fn list_files_recursive(dir: &PathBuf, base_dir: &PathBuf) -> Result<Vec<String>, String> {
-    let mut files = Vec::new();
-    if dir.is_dir() {
-        for entry in fs::read_dir(dir).map_err(|e| e.to_string())? {
-            let entry = entry.map_err(|e| e.to_string())?;
-            let path = entry.path();
-            if path.is_dir() {
-                if let Ok(relative) = path.strip_prefix(base_dir) {
-                     let path_str = relative.to_string_lossy().replace("\\", "/");
-                     files.push(format!("{}/", path_str));
-                }
-                files.extend(list_files_recursive(&path, base_dir)?);
-            } else {
-                if let Some(extension) = path.extension() {
-                     if extension == "json" {
-                        if let Ok(relative) = path.strip_prefix(base_dir) {
-                            if let Some(stem) = relative.file_stem() {
-                                 // We need to reconstruct the path with the name but without extension for the command interface
-                                 // actually, let's return the full relative path without extension
-                                 // e.g. "folder/note"
-                                 let parent = relative.parent().unwrap_or(std::path::Path::new("")).to_string_lossy();
-                                 let name = stem.to_string_lossy();
-                                 if parent.is_empty() {
-                                     files.push(name.to_string());
-                                 } else {
-                                     files.push(format!("{}/{}", parent, name));
-                                 }
-                            }
-                        }
-                     }
-                }
-            }
+async fn export_file(app: AppHandle, request: Request<'_>) -> Result<Option<String>, String> {
+    let file = request.headers().get("file").ok_or("The file has no name")?;
+    let Export { name, extension } =
+        serde_json::from_slice(file.as_bytes()).map_err(|e| e.to_string())?;
+    let contents = match request.body() {
+        InvokeBody::Raw(bytes) => bytes.clone(),
+        // Where the webview can't send bytes, they arrive as a list of numbers.
+        InvokeBody::Json(list) => {
+            serde_json::from_value(list.clone()).map_err(|e| e.to_string())?
         }
-    }
-    Ok(files)
+    };
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(format!("{name}.{extension}"))
+        .add_filter(extension.to_uppercase(), &[&extension])
+        .blocking_save_file();
+    let Some(picked) = picked else { return Ok(None) };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, contents).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().into_owned()))
 }
 
 #[tauri::command]
-fn list_files(app_handle: AppHandle) -> Result<Vec<String>, String> {
-    let user_folder = get_user_folder(app_handle)?;
-    list_files_recursive(&user_folder, &user_folder)
+async fn import_file(app: AppHandle) -> Result<Option<Imported>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Text and Markdown", &["md", "markdown", "txt"])
+        .blocking_pick_file();
+    let Some(picked) = picked else { return Ok(None) };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    let contents = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    Ok(Some(Imported { name, contents }))
 }
 
-#[tauri::command]
-fn create_folder(app_handle: AppHandle, name: String) -> Result<String, String> {
-    let user_folder = get_user_folder(app_handle)?;
-    let folder_path = user_folder.join(&name);
-
-    if folder_path.exists() {
-         return Err("Folder already exists".into());
+/// The standard menu, except that Quit closes the window. The built-in item ends
+/// the app at once, without giving the window a chance to save.
+#[cfg(target_os = "macos")]
+fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::default(app)?;
+    if let Some(MenuItemKind::Submenu(app_menu)) = menu.items()?.first() {
+        app_menu.remove_at(app_menu.items()?.len() - 1)?;
+        app_menu.append(&MenuItem::with_id(app, "quit", "Quit writeSimply", true, Some("Cmd+Q"))?)?;
     }
-
-    fs::create_dir_all(&folder_path).map_err(|e| e.to_string())?;
-    Ok(format!("Folder '{}' created successfully!", name))
-}
-
-#[tauri::command]
-fn delete_item(app_handle: AppHandle, name: String) -> Result<String, String> {
-    let user_folder = get_user_folder(app_handle)?;
-    // Check if it's a file (with .json)
-    let file_path = user_folder.join(format!("{}.json", name));
-    
-    if file_path.exists() {
-        fs::remove_file(file_path).map_err(|e| e.to_string())?;
-        return Ok(format!("File '{}' deleted successfully!", name));
-    }
-
-    // Check if it's a directory (raw name)
-    let dir_path = user_folder.join(&name);
-    if dir_path.exists() && dir_path.is_dir() {
-         fs::remove_dir_all(dir_path).map_err(|e| e.to_string())?;
-         return Ok(format!("Folder '{}' deleted successfully!", name));
-    }
-
-    Err("Item not found".into())
-}
-
-struct AudioState {
-    current_process: Option<std::process::Child>,
-    current_song_path: Option<String>,
-}
-
-impl Default for AudioState {
-    fn default() -> Self {
-        Self { 
-            current_process: None,
-            current_song_path: None,
-        }
-    }
-}
-
-#[tauri::command]
-fn play_audio(path: String, state: tauri::State<Mutex<AudioState>>) -> Result<(), String> {
-    let mut audio_state = state.lock().map_err(|e| e.to_string())?;
-    
-    // Stop any currently playing audio
-    if let Some(mut process) = audio_state.current_process.take() {
-        let _ = process.kill();
-    }
-    
-    // Play the new audio file using the system's native player
-    #[cfg(target_os = "linux")]
-    let result = Command::new("ffplay")
-        .args(&["-nodisp", "-autoexit", &path])
-        .spawn();
-    
-    #[cfg(target_os = "macos")]
-    let result = Command::new("afplay")
-        .arg(&path)
-        .spawn();
-    
-    #[cfg(target_os = "windows")]
-    let result = Command::new("powershell")
-        .args(&["-c", &format!("(New-Object Media.SoundPlayer '{}').PlaySync();", path)])
-        .spawn();
-    
-    match result {
-        Ok(process) => {
-            audio_state.current_process = Some(process);
-            audio_state.current_song_path = Some(path);
-            Ok(())
-        }
-        Err(e) => Err(format!("Failed to play audio: {}", e)),
-    }
-}
-
-// Add a new command to check if audio is still playing
-#[tauri::command]
-fn is_audio_playing(state: tauri::State<Mutex<AudioState>>) -> Result<bool, String> {
-    let mut audio_state = state.lock().map_err(|e| e.to_string())?;
-    
-    if let Some(process) = audio_state.current_process.as_mut() {
-        // Check if the process is still running
-        match process.try_wait() {
-            Ok(Some(_)) => Ok(false), // Process has finished
-            Ok(None) => Ok(true),     // Process is still running
-            Err(_) => Ok(false),      // Error checking process
-        }
-    } else {
-        Ok(false) // No process running
-    }
-}
-
-#[tauri::command]
-fn stop_audio(state: tauri::State<Mutex<AudioState>>) -> Result<(), String> {
-    let mut audio_state = state.lock().map_err(|e| e.to_string())?;
-    if let Some(mut process) = audio_state.current_process.take() {
-        let _ = process.kill();
-    }
-    Ok(())
+    Ok(menu)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(menu).on_menu_event(|app, event| {
+        if event.id() == "quit" {
+            for window in app.webview_windows().values() {
+                let _ = window.close();
+            }
+        }
+    });
+    builder
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_dialog::init()) 
-        .plugin(tauri_plugin_fs::init()) 
-        .manage(Mutex::new(AudioState::default()))
+        .plugin(tauri_plugin_dialog::init())
+        .manage(Player::default())
+        .setup(|app| {
+            let store = Store::open(app.path().app_data_dir()?)?;
+            if let Err(error) = store.purge_trash(now_ms()) {
+                eprintln!("Couldn't empty old trash: {error}");
+            }
+            app.manage(Mutex::new(store));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
-            get_user_folder,
-            save_file,
-            load_file,
-            list_files,
+            list_notes,
+            load_note,
+            save_note,
             create_folder,
+            rename_item,
             delete_item,
-            play_audio,
-            stop_audio,
-            is_audio_playing
+            list_trash,
+            restore_item,
+            list_versions,
+            load_version,
+            search_notes,
+            append_replay,
+            load_replay,
+            forget_replay,
+            load_stats,
+            save_stats,
+            load_draft,
+            save_draft,
+            reveal_notes,
+            export_file,
+            import_file,
+            audio::list_songs,
+            audio::play_audio,
+            audio::is_audio_playing,
+            audio::stop_audio
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building writeSimply")
+        .run(|app, event| {
+            // The player is a separate process and would outlive the window.
+            if let RunEvent::Exit = event {
+                app.state::<Player>().stop();
+            }
+        });
 }

@@ -1,234 +1,113 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* ---- Themes -------------------------------------------------------------- */
 
-
-:root[data-theme="light"] {
-  --background: #fdfcfb;
-  --text-color: #222222;
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbf9f5;
+  --panel: #fffefb;
+  --ink: #27231e;
+  --muted: #6e675d;
+  --accent: #c93c16;
+  --on-accent: #ffffff;
+  --caret: #f04e23;
+  --good: #1c7a43;
+  --bad: #b3261e;
 }
 
-:root[data-theme="dark"] {
-  --background: #1a1a1a;
-  --text-color: #f2f2f2;
+[data-theme="sepia"] {
+  color-scheme: light;
+  --bg: #f3ead6;
+  --panel: #fbf5e6;
+  --ink: #4b3f2f;
+  --muted: #76664e;
+  --accent: #ab3a13;
+  --on-accent: #ffffff;
+  --caret: #d9481c;
+  --good: #33691e;
+  --bad: #a3271c;
 }
 
-:root[data-theme="sepia"] {
-  --background: #f4ecd8;
-  --text-color: #4b3f2f;
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #181715;
+  --panel: #23211f;
+  --ink: #e4ded3;
+  --muted: #a0998d;
+  --accent: #ff8a66;
+  --on-accent: #1d1a17;
+  --caret: #ff6b3d;
+  --good: #6fcf97;
+  --bad: #ff8a80;
 }
 
-* {
-  background-color: var(--background);
-  color: var(--text-color);
+:root,
+[data-theme] {
+  --line: color-mix(in srgb, var(--ink) 10%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --lift: 0 1px 2px rgb(60 42 20 / 0.05), 0 6px 16px -4px rgb(60 42 20 / 0.08), 0 28px 64px -16px rgb(60 42 20 / 0.24);
 }
 
-/* In your global CSS file */
-.thick-cursor {
-  caret-color: #3b82f6;
-  /* Optional: change cursor color */
+[data-theme] .surface.is-small {
+  --lift: 0 1px 2px rgb(40 28 14 / 0.08), 0 8px 24px -6px rgb(40 28 14 / 0.2);
 }
 
-.caret-blue {
-  caret-color: #3b82f6;
+[data-theme="dark"] {
+  --lift: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 6px 16px -4px rgb(0 0 0 / 0.35), 0 28px 64px -12px rgb(0 0 0 / 0.65);
 }
 
-.app-container {
-  position: relative;
-  overflow: hidden;
-  /* disable scrollbars */
-  height: 100vh;
-  /* full window height */
-  display: flex;
-  flex-direction: column;
+@theme inline {
+  --font-serif: "Iowan Old Style", Charter, "Source Serif 4", Georgia, serif;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
 }
 
-/* Ensure main content stays accessible when panel is open */
-.main-content {
-  transition: margin-right 0.3s ease-in-out;
-}
+/* ---- Page ---------------------------------------------------------------- */
 
-.main-content.with-panel-open {
-  margin-right: 20rem;
-  /* Adjust based on your panel width */
-}
-
-/* Better overlay that doesn't block interactions completely */
-.overlay-transparent {
-  background: transparent;
-}
-
-/* Add these styles to your CSS file */
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.95);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out;
-}
-
-/* Custom slider styles */
-.slider {
-  background: transparent;
-}
-
-.slider::-webkit-slider-thumb {
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: white;
-  cursor: pointer;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: white;
-  cursor: pointer;
-  border: none;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-/* Make sure the overlay has proper styling */
-.fixed.inset-0 {
-  background: transparent;
-  /* Or use a very light overlay */
-}
-
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-@media print {
-
-  /* Hide non-printable elements */
-  nav,
-  footer,
-  .notification-container,
-  button,
-  .music-player-widget {
-    display: none !important;
-  }
-
-  /* Reset container styles */
-  .app-container {
-    height: auto !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-
+@layer base {
   html,
   body,
   #root {
-    height: auto !important;
-    overflow: visible !important;
-    background-color: white !important;
+    height: 100%;
+    overflow: hidden;
   }
 
-  /* Editor specific print styles */
-  textarea {
-    display: none !important;
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
-  .print-only {
-    display: block !important;
-    white-space: pre-wrap;
-    width: 100%;
-    color: black !important;
-    background-color: white !important;
-    padding: 20px;
-    border: none;
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--ink) 20%, transparent) transparent;
+  }
+
+  button:not(:disabled),
+  [role="button"],
+  [role="option"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
-/* Hide print-only element on screen */
-.print-only {
-  display: none;
-}
-
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+::selection {
+  background: color-mix(in srgb, var(--caret) 26%, transparent);
 }
 
 ::view-transition-old(root),
@@ -237,27 +116,350 @@ body,
   mix-blend-mode: normal;
 }
 
-.input {
+/* Whatever floats above the page: panels, dialogs, the toolbar, messages. */
+.surface {
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  backdrop-filter: blur(28px) saturate(1.6);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift);
+  animation-timing-function: cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface {
+    background: var(--panel);
+  }
+}
+
+dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 55%, rgb(0 0 0 / 0.3));
+  backdrop-filter: blur(3px);
+}
+
+/* On a Mac the window's own buttons sit on the page. */
+[data-buttons="mac"] .beside-buttons {
+  margin-left: 4.6rem;
+}
+
+/* The bars step aside while you write and return when the mouse moves. */
+.bar,
+.cat {
+  transition: opacity 0.6s ease;
+}
+
+.app[data-quiet="true"] .bar:not(:focus-within) {
+  opacity: 0;
+}
+
+/* Focus mode leaves only the writing. A bar comes back when you reach for it. */
+.app[data-focus="true"]:not([data-busy="true"]) .bar:not(:hover, :focus-within),
+.app[data-focus="true"][data-quiet="true"] .cat {
+  opacity: 0;
+}
+
+.app[data-focus="true"] .page {
+  mask-image: linear-gradient(transparent, #000 20%, #000 74%, transparent);
+}
+
+.page {
+  --above: 2.5rem;
+  --below: 45vh;
+  mask-image: linear-gradient(transparent, #000 1.75rem);
+}
+
+/* Room for the first and the last line to sit where the current line is held. */
+.page[data-centered="true"] {
+  --above: 42vh;
+  --below: 60vh;
+}
+
+/* ---- The writing --------------------------------------------------------- */
+
+.writing {
+  min-height: 100%;
+  padding: var(--above) 2rem var(--below);
+  line-height: 1.75;
+  outline: none;
+  caret-color: var(--caret);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* What an empty page says, just where the first line will be. */
+.opening {
+  padding: var(--above) 2rem 0;
+  line-height: 1.75;
+}
+
+.writing > * {
+  margin-bottom: 0.45em;
+}
+
+.writing h1,
+.writing h2,
+.writing h3,
+.writing h4,
+.writing h5,
+.writing h6 {
+  font-weight: 650;
+  line-height: 1.22;
+  letter-spacing: -0.014em;
+  margin: 1.25em 0 0.45em;
+}
+
+.writing > :first-child {
+  margin-top: 0;
+}
+
+.writing h1 {
+  font-size: 1.8em;
+}
+.writing h2 {
+  font-size: 1.4em;
+}
+.writing h3 {
+  font-size: 1.15em;
+}
+
+.writing blockquote {
+  margin: 0.9em 0;
+  padding-left: 1em;
+  border-left: 2px solid color-mix(in srgb, var(--caret) 70%, transparent);
+  color: var(--muted);
+}
+
+.writing ul,
+.writing ol {
+  margin: 0.6em 0;
+  padding-left: 1.5em;
+}
+.writing ul {
+  list-style: disc;
+}
+.writing ol {
+  list-style: decimal;
+}
+.writing li::marker {
+  color: var(--muted);
+}
+.writing .nested-item {
+  list-style: none;
+}
+.writing .nested-item > * {
+  margin: 0;
+}
+
+.writing .check-item {
   position: relative;
+  list-style: none;
+}
+.writing .check-item::before {
+  content: "";
+  position: absolute;
+  left: -1.45em;
+  top: 0.38em;
+  width: 1em;
+  height: 1em;
+  border: 1.5px solid var(--muted);
+  border-radius: 0.25em;
+  cursor: pointer;
+}
+.writing .check-item.is-checked {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.writing .check-item.is-checked::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.writing .check-item.is-checked::after {
+  content: "";
+  position: absolute;
+  left: -1.08em;
+  top: 0.5em;
+  width: 0.28em;
+  height: 0.55em;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
 }
 
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
+.writing .inline-code,
+.writing .code-block {
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--hover);
+}
+.writing .inline-code {
+  padding: 0.12em 0.35em;
+  border-radius: 0.3em;
+}
+.writing .code-block {
+  display: block;
+  margin: 0.9em 0;
+  padding: 0.9em 1.1em;
+  border-radius: 0.5em;
+  line-height: 1.55;
 }
 
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.writing a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
-.font-bold {
-  font-weight: bold;
+.writing hr {
+  margin: 2em auto;
+  width: 30%;
+  border: 0;
+  border-top: 1px solid var(--muted);
+  opacity: 0.6;
+}
+.writing hr.is-selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
-.italic {
-  font-style: italic;
+.text-underline {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.text-strike {
+  text-decoration: line-through;
+}
+.text-underline-strike {
+  text-decoration: underline line-through;
+}
+.writing mark {
+  background: color-mix(in srgb, var(--caret) 28%, transparent);
+  color: inherit;
 }
 
-textarea::placeholder {
-  color: transparent !important;
+/* Focus mode. A list dims item by item, everything else block by block, and
+   within the current block one sentence or line may stay lit. */
+.writing > *,
+.writing li {
+  transition:
+    opacity 0.4s ease,
+    color 0.3s ease;
+}
+.writing[data-lit] > :not(.is-current, ul, ol),
+.writing[data-lit] li:not(.is-current, .nested-item) {
+  opacity: 0.27;
+}
+.writing[data-lit="part"] .is-current {
+  color: color-mix(in srgb, var(--ink) 27%, transparent);
+}
+::highlight(lit) {
+  color: var(--ink);
+}
+
+/* A letter the cat has knocked off. On paper it is where it belongs. */
+@media screen {
+  ::highlight(loose) {
+    color: transparent;
+  }
+}
+.loose-letter,
+.loose-shadow {
+  position: fixed;
+  z-index: 85;
+  line-height: 1;
+  white-space: pre;
+  pointer-events: none;
+  will-change: transform;
+}
+/* It gathers under the letter as the floor comes near, like the one under the cat. */
+.loose-shadow {
+  width: 0.95em;
+  height: 0.26em;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.13);
+  opacity: 0;
+}
+
+::highlight(found) {
+  background-color: color-mix(in srgb, var(--caret) 28%, transparent);
+}
+::highlight(found-current) {
+  background-color: var(--caret);
+  color: #fff;
+}
+
+/* ---- Motion and print ---------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 2.2cm;
+  }
+
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+    --bg: #fff;
+    --ink: #000;
+    --muted: #555;
+    --hover: #f2f2f2;
+  }
+
+  html,
+  body,
+  #root,
+  .app,
+  .page {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .no-print,
+  dialog {
+    display: none !important;
+  }
+
+  .page > * {
+    max-width: none !important;
+  }
+
+  .writing {
+    padding: 0;
+    min-height: 0;
+  }
+
+  .writing > *,
+  .writing li {
+    opacity: 1 !important;
+    color: inherit !important;
+  }
+
+  .app .page {
+    mask-image: none;
+  }
+
+  .writing h1,
+  .writing h2,
+  .writing h3 {
+    break-after: avoid;
+  }
+}
+
+/* The pointer is a hand on the cat, whatever is beneath it. */
+[data-cat="near"] * {
+  cursor: grab !important;
+}
+
+[data-cat="holding"],
+[data-cat="holding"] * {
+  cursor: grabbing !important;
 }
